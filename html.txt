@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serpientes y Escaleras: Ecuaciones e Inecuaciones</title>
+    <style>
+        :root {
+            --blue-dark: #1e3a8a;
+            --blue-light: #3b82f6;
+            --green: #16a34a;
+            --green-light: #dcfce7;
+            --red: #dc2626;
+            --red-light: #fee2e2;
+            --bg-color: #f8fafc;
+            --gray: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: var(--blue-dark);
+            margin: 0 0 5px 0;
+            font-size: 28px;
+        }
+
+        .header h2 {
+            color: var(--gray);
+            font-size: 16px;
+            font-weight: 400;
+            margin: 0 0 10px 0;
+        }
+
+        .credits {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--blue-light);
+            background: #e0f2fe;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            max-width: 1100px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-top: 5px solid var(--blue-dark);
+            min-width: 250px;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .board-container {
+            flex: 2;
+            min-width: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 2px;
+            background-color: #cbd5e1;
+            border: 2px solid var(--blue-dark);
+            width: 100%;
+            max-width: 700px;
+            aspect-ratio: 2 / 1;
+        }
+
+        .cell {
+            background-color: white;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #cbd5e1;
+            overflow: hidden;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .goal-cell { background-color: #fef08a; border: 2px solid #eab308; }
+        
+        .ladder-marker { color: var(--green); font-size: 11px; font-weight: bold; text-align: center; line-height: 1.1;}
+        .snake-marker { color: var(--red); font-size: 11px; font-weight: bold; text-align: center; line-height: 1.1;}
+
+        .tokens {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            z-index: 10;
+        }
+
+        .token {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            display: none; /* Hidden until game starts */
+        }
+
+        .p1 { background-color: #3b82f6; }
+        .p2 { background-color: #f59e0b; }
+        .p3 { background-color: #ec4899; }
+
+        input[type="text"] {
+            width: 90%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background-color: var(--blue-dark);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            transition: 0.3s;
+        }
+
+        button:hover { background-color: var(--blue-light); }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        .btn-roll {
+            background-color: var(--green);
+            font-size: 18px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .btn-roll:hover { background-color: #15803d; }
+
+        .status-box {
+            background-color: #f1f5f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            border-left: 4px solid var(--blue-dark);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; }
+        .modal-question { font-size: 16px; margin-bottom: 20px; text-align: left; background: #f8fafc; padding: 15px; border-radius: 5px; border: 1px solid #e2e8f0; }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid var(--blue-dark);
+            color: var(--blue-dark);
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.2s;
+            text-align: left;
+        }
+
+        .option-btn:hover { background: #eff6ff; }
+        
+        .explanation-box {
+            display: none;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .correct-bg { background-color: var(--green-light); border: 1px solid var(--green); color: #166534; }
+        .incorrect-bg { background-color: var(--red-light); border: 1px solid var(--red); color: #991b1b; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Serpientes y Escaleras: Ecuaciones e Inecuaciones</h1>
+        <h2>Juego de repaso por competencias, Fundamentos de Matemáticas</h2>
+        <div class="credits">Creación de MS.c. Sandy Jhoana SALAZAR Vargas</div>
+    </div>
+
+    <div class="container">
+        <div class="panel" id="controlPanel">
+            <div id="setupDiv">
+                <h3>Registro de Jugadores</h3>
+                <input type="text" id="p1Name" placeholder="Nombre Jugador 1 (Azul)" required>
+                <input type="text" id="p2Name" placeholder="Nombre Jugador 2 (Naranja)" required>
+                <input type="text" id="p3Name" placeholder="Nombre Jugador 3 (Rosa)" required>
+                <button onclick="startGame()">Iniciar Juego</button>
+            </div>
+
+            <div id="gameDiv" class="hidden">
+                <div class="status-box">
+                    <strong style="font-size: 18px;" id="turnDisplay">Turno: ---</strong><br><br>
+                    <div id="p1Status" style="color:#3b82f6;">Jugador 1: Casilla 1</div>
+                    <div id="p2Status" style="color:#f59e0b;">Jugador 2: Casilla 1</div>
+                    <div id="p3Status" style="color:#ec4899;">Jugador 3: Casilla 1</div>
+                </div>
+                
+                <div class="status-box" id="diceResult" style="text-align: center; font-size: 24px; font-weight: bold; background: #e0f2fe;">
+                    🎲 0
+                </div>
+
+                <div class="status-box" id="activityMessage" style="font-weight: bold; color: var(--blue-dark);">
+                    ¡El juego ha comenzado!
+                </div>
+
+                <button class="btn-roll" id="btnRoll" onclick="rollDice()">Lanzar Dado 🎲</button>
+                <button onclick="resetGame()" style="margin-top: 10px; background-color: var(--gray);">Reiniciar Juego</button>
+            </div>
+        </div>
+
+        <div class="board-container">
+            <div class="board" id="board">
+                </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="questionModal">
+        <div class="modal-content">
+            <div class="modal-title" id="modalTitle">¡Has caído en una Escalera!</div>
+            <div class="modal-question" id="modalQuestion">Cargando pregunta...</div>
+            <div class="options-grid" id="optionsGrid">
+                </div>
+            <div id="explanationBox" class="explanation-box"></div>
+            <button id="btnContinue" class="hidden" onclick="continueTurn()">Continuar Turno</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="victoryModal">
+        <div class="modal-content">
+            <div class="modal-title" style="color: var(--green); font-size: 28px;">🏆 ¡Tenemos un Ganador! 🏆</div>
+            <p id="victoryMessage" style="font-size: 18px; margin-bottom: 20px;"></p>
+            <button onclick="resetGame()">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+<script>
+    // Configuración del tablero (10 escaleras, 15 serpientes sin conflicto)
+    const ladders = { 3: 13, 6: 17, 9: 21, 14: 26, 18: 31, 23: 34, 27: 39, 32: 42, 36: 47, 41: 49 };
+    const snakes = { 11: 4, 15: 8, 16: 5, 20: 10, 24: 12, 28: 19, 30: 22, 35: 25, 38: 29, 40: 33, 43: 37, 44: 28, 45: 25, 46: 15, 48: 40 };
+
+    // Banco de Preguntas basado estrictamente en el PDF enviado
+    const questionBank = [
+        // A. Ecuaciones de primer grado
+        { q: "Resuelve: 3(2x - 5) - (x - 1)/2 = 4x + 7/2", options: ["a) x = 6", "b) x = 12", "c) x = -12", "d) x = 10"], correct: 1, exp: "Multiplicando por 2: 6(2x - 5) - (x - 1) = 8x + 7. Resolviendo: 12x - 30 - x + 1 = 8x + 7 → 11x - 29 = 8x + 7 → 3x = 36 → x = 12." },
+        { q: "Resuelve: (2x - 3)/5 - (x + 4)/2 = 1 - (3x - 1)/10", options: ["a) x = 17/2", "b) x = -37/2", "c) x = 37/2", "d) x = 37"], correct: 2, exp: "Multiplicando todo por el m.c.m. que es 10: 2(2x - 3) - 5(x + 4) = 10 - (3x - 1). Resolviendo se obtiene -x - 26 = 11 - 3x, agrupando resulta 2x = 37 → x = 37/2." },
+        { q: "Determina el tipo de solución: 4(3x - 2) - 2(5x + 1) = 2(x - 5) + 6", options: ["a) Contradicción", "b) Identidad (infinitas)", "c) Compatible (x = 0)", "d) Compatible (x = -2)"], correct: 0, exp: "Desarrollando: 12x - 8 - 10x - 2 = 2x - 10 + 6 → 2x - 10 = 2x - 4. Al restar 2x en ambos lados queda -10 = -4, lo cual es falso. Es una contradicción (sin solución)." },
+        // B. Cuadráticas Factorización
+        { q: "Resuelve factorizando: 2x² - 7x + 3 = 0", options: ["a) x = -1/2, x = -3", "b) x = 1/2, x = 3", "c) x = 1, x = 3/2", "d) x = 2, x = 3"], correct: 1, exp: "Se factoriza como (2x - 1)(x - 3) = 0. Igualando cada factor a cero: 2x - 1 = 0 → x = 1/2, y x - 3 = 0 → x = 3." },
+        { q: "Resuelve por agrupación: 6x² + x - 2 = 0", options: ["a) x = -2/3, x = 1/2", "b) x = 2/3, x = -1/2", "c) x = 1/3, x = -1", "d) x = 3/2, x = 1"], correct: 0, exp: "Multiplicamos 6 por -2 = -12. Dos números que sumen 1 y multipliquen -12 son 4 y -3. (3x+2)(2x-1)=0. Raíces: x = -2/3 y x = 1/2." },
+        { q: "Resuelve haciendo sustitución u = x²: x⁴ - 13x² + 36 = 0", options: ["a) x = 9, x = 4", "b) x = 3, x = 2", "c) x = ±3, x = ±2", "d) x = ±9, x = ±4"], correct: 2, exp: "Queda u² - 13u + 36 = 0 → (u - 9)(u - 4) = 0. Por tanto, x² = 9 (x = ±3) y x² = 4 (x = ±2)." },
+        // C. Cuadráticas completación y fórmula
+        { q: "Resuelve por fórmula general: 3x² - 4x - 7 = 0", options: ["a) x = -7/3, x = 1", "b) x = 7/3, x = -1", "c) x = 7, x = -1/3", "d) x = 3/7, x = 1"], correct: 1, exp: "Aplicando fórmula: [-(-4) ± √((-4)² - 4(3)(-7))] / (2*3) = [4 ± √(16 + 84)] / 6 = [4 ± 10] / 6. Soluciones: 14/6 = 7/3 y -6/6 = -1." },
+        { q: "Resuelve completando cuadrados: x² + 10x + 18 = 0", options: ["a) x = 5 ± √7", "b) x = -5 ± √7", "c) x = -5 ± 7", "d) x = -10 ± √18"], correct: 1, exp: "x² + 10x + 25 - 25 + 18 = 0 → (x + 5)² = 7 → x + 5 = ±√7 → x = -5 ± √7." },
+        { q: "Determina 'm' para que x² - 6x + m = 0 tenga una única solución real:", options: ["a) m = 6", "b) m = -9", "c) m = 0", "d) m = 9"], correct: 3, exp: "Para tener única solución el discriminante (b² - 4ac) debe ser cero: (-6)² - 4(1)(m) = 0 → 36 - 4m = 0 → m = 9." },
+        // D. Sistemas
+        { q: "Resuelve el sistema: 3x - 2y = 11; 5x + 4y = 7", options: ["a) x = 3, y = -1", "b) x = 2, y = -5/2", "c) x = 29/11, y = -17/11", "d) x = 11/3, y = 7/4"], correct: 2, exp: "Multiplicando la 1ra ecuación por 2: 6x - 4y = 22. Sumando con la 2da: 11x = 29 → x = 29/11. Reemplazando para y resulta -17/11." },
+        { q: "Resuelve el sistema: x/2 + y/3 = 5; x/4 - y/6 = 1", options: ["a) x = 6, y = 6", "b) x = 7, y = 9/2", "c) x = 4, y = 9", "d) x = 8, y = 3"], correct: 1, exp: "Multiplicando la 2da ecuación por 2: x/2 - y/3 = 2. Sumando a la 1ra ecuación: x = 7. Reemplazando x en la 1ra: 7/2 + y/3 = 5 → y = 9/2." },
+        { q: "Determina si el sistema tiene solución: 2x - 3y = 9; 4x - 6y = 15", options: ["a) Infinitas soluciones", "b) Ninguna solución", "c) x = 3, y = -1", "d) x = 0, y = -3"], correct: 1, exp: "Multiplicando la 1ra por 2 da 4x - 6y = 18. Al contrastar con 4x - 6y = 15 notamos una contradicción. No hay solución (rectas paralelas)." },
+        // E. Problemas aplicados Sistemas
+        { q: "3 cuadernos y 2 bolígrafos cuestan Bs 34. 5 cuadernos y 4 bolígrafos cuestan Bs 62. ¿Precio de un cuaderno y un bolígrafo?", options: ["a) Cuaderno Bs 8, Bolígrafo Bs 6", "b) Cuaderno Bs 5, Bolígrafo Bs 9", "c) Cuaderno Bs 6, Bolígrafo Bs 8", "d) Cuaderno Bs 7, Bolígrafo Bs 7"], correct: 2, exp: "Sistema: 3C + 2B = 34; 5C + 4B = 62. Multiplicando la 1ra por -2: -6C - 4B = -68. Sumando a la 2da: -C = -6 → C = 6. Reemplazando, B = 8." },
+        { q: "Suma de dos números es 41. El triple del menor más el doble del mayor es 97. Halla ambos números:", options: ["a) 14 y 27", "b) 15 y 26", "c) 20 y 21", "d) 16 y 25"], correct: 1, exp: "x + y = 41 (y=41-x). 3x + 2y = 97. Sustituyendo: 3x + 2(41-x) = 97 → 3x + 82 - 2x = 97 → x = 15 (menor). El mayor es 41 - 15 = 26." },
+        { q: "4 puntos por respuesta correcta, -1 por incorrecta. Estudiante responde 25 preguntas y obtiene 70 puntos. ¿Cuántas correctas tuvo?", options: ["a) 20", "b) 18", "c) 17", "d) 19"], correct: 3, exp: "C + I = 25 (I = 25 - C). Puntos: 4C - 1I = 70. Sustituyendo: 4C - (25 - C) = 70 → 5C = 95 → C = 19." },
+        // F. Inecuaciones 1er grado
+        { q: "Resuelve y expresa en intervalo: 5 - 2(3x - 1) ≤ 4x + 17", options: ["a) (-∞, -1]", "b) [-1, ∞)", "c) (-1, ∞)", "d) [-10, ∞)"], correct: 1, exp: "5 - 6x + 2 ≤ 4x + 17 → 7 - 6x ≤ 4x + 17 → -10 ≤ 10x → -1 ≤ x, equivalente a x ≥ -1. Al dividir, el signo se mantiene porque el 10 es positivo. Intervalo: [-1, ∞)." },
+        { q: "Resuelve: (2x - 5)/3 - (x + 1)/4 > 2", options: ["a) [47/5, ∞)", "b) (-∞, 47/5)", "c) (47/5, ∞)", "d) (9, ∞)"], correct: 2, exp: "Multiplicando por 12: 4(2x - 5) - 3(x + 1) > 24 → 8x - 20 - 3x - 3 > 24 → 5x - 23 > 24 → 5x > 47 → x > 47/5. Paréntesis porque es estricto." },
+        { q: "Resuelve la inecuación compuesta: -4 ≤ 3x - 1 < 11", options: ["a) (-1, 4]", "b) [-1, 4)", "c) [-1, 4]", "d) (-1, 4)"], correct: 1, exp: "Sumando 1 a todo: -3 ≤ 3x < 12. Dividiendo entre 3: -1 ≤ x < 4. El corchete va en el -1 y paréntesis en el 4." },
+        // G. Inecuaciones 2do grado
+        { q: "Resuelve por tabla de signos: x² - 7x + 10 ≥ 0", options: ["a) [2, 5]", "b) (-∞, 2] U [5, ∞)", "c) (-∞, 2) U (5, ∞)", "d) (2, 5)"], correct: 1, exp: "Factorizando (x - 2)(x - 5) ≥ 0. Raíces en 2 y 5. Probando valores en los intervalos se cumple a los extremos de las raíces (por ser ≥ 0). Intervalos cerrados." },
+        { q: "Resuelve: -2x² + 5x + 3 > 0", options: ["a) [-1/2, 3]", "b) (-∞, -1/2) U (3, ∞)", "c) (-3, 1/2)", "d) (-1/2, 3)"], correct: 3, exp: "Multiplicando por -1 (se invierte el símbolo): 2x² - 5x - 3 < 0. Factorizando: (2x + 1)(x - 3) < 0. Raíces -1/2 y 3. Como pide < 0, es la región central: (-1/2, 3)." },
+        { q: "Resuelve: (x² - 4x - 5)/(x - 3) ≤ 0", options: ["a) (-∞, -1] U [3, 5]", "b) [-1, 3] U [5, ∞)", "c) (-∞, -1] U (3, 5]", "d) [-1, 3) U [5, ∞)"], correct: 2, exp: "Numerador factorizado: (x-5)(x+1). Raíces del numerador: -1, 5 (cerrados). Raíz denominador: 3 (siempre abierto). Evaluando signos: negativo en (-∞, -1] y (3, 5]." },
+        // H. Problemas Integradores
+        { q: "Rectángulo de perímetro 50cm. Su largo mide 5cm más que el doble de su ancho. ¿Dimensiones?", options: ["a) Ancho 5, Largo 15", "b) Ancho 10, Largo 15", "c) Ancho 20/3, Largo 55/3", "d) Ancho 7, Largo 18"], correct: 2, exp: "2A + 2L = 50 → A + L = 25. L = 2A + 5. Sustituyendo: A + (2A + 5) = 25 → 3A = 20 → A = 20/3. L = 2(20/3) + 5 = 55/3." },
+        { q: "El producto de dos números enteros consecutivos es 156. Halla los posibles números:", options: ["a) Solo 12 y 13", "b) 12 y 13, o -13 y -12", "c) 13 y 14", "d) -12 y -11"], correct: 1, exp: "x(x + 1) = 156 → x² + x - 156 = 0. Factorizado: (x + 13)(x - 12) = 0. Posibles x son 12 y -13. Consecutivos: (12, 13) o (-13, -12)." },
+        { q: "Empresa A cobra 80 por inscripción + 25 por sesión. Empresa B cobra 140 por inscripción + 15 por sesión. ¿A partir de cuántas sesiones conviene B?", options: ["a) 6 sesiones", "b) 8 sesiones", "c) A partir de la sesión 7", "d) 5 sesiones"], correct: 2, exp: "Planteamos inecuación para A > B (B es más barato): 80 + 25x > 140 + 15x → 10x > 60 → x > 6. Por lo tanto, conviene a partir de la sesión 7." },
+        // Ejercicio adicional para cuadrar 25 preguntas
+        { q: "Resuelve la ecuación cuadrática incompleta: x² - 9 = 0", options: ["a) x = 3", "b) x = 9", "c) x = ±9", "d) x = ±3"], correct: 3, exp: "Pasando el 9 al otro lado: x² = 9. Aplicando raíz cuadrada en ambos miembros: x = ±√9, por lo tanto x = 3 o x = -3." }
+    ];
+
+    let players = [];
+    let currentPlayer = 0;
+    let availableQuestions = [...questionBank];
+    let pendingAction = null; // Guardará objeto si se debe mover tras responder
+
+    function renderBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        
+        for(let r = 0; r < 5; r++) {
+            for(let c = 0; c < 10; c++) {
+                let cellNum;
+                if(r % 2 === 0) {
+                    // Filas pares en CSS (41-50, 21-30, 1-10) L->R
+                    cellNum = (4 - r) * 10 + 1 + c;
+                } else {
+                    // Filas impares en CSS (31-40, 11-20) R->L
+                    cellNum = (5 - r) * 10 - c;
+                }
+                
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = 'cell-' + cellNum;
+                if(cellNum === 50) cell.classList.add('goal-cell');
+
+                const numSpan = document.createElement('div');
+                numSpan.className = 'cell-number';
+                numSpan.innerText = cellNum;
+                cell.appendChild(numSpan);
+
+                // Marcas visuales
+                if(ladders[cellNum]) {
+                    const l = document.createElement('div');
+                    l.className = 'ladder-marker';
+                    l.innerText = '🪜 Escalera\na ' + ladders[cellNum];
+                    cell.appendChild(l);
+                }
+                if(snakes[cellNum]) {
+                    const s = document.createElement('div');
+                    s.className = 'snake-marker';
+                    s.innerText = '🐍 Serpiente\na ' + snakes[cellNum];
+                    cell.appendChild(s);
+                }
+
+                const tokensContainer = document.createElement('div');
+                tokensContainer.className = 'tokens';
+                tokensContainer.id = 'tokens-' + cellNum;
+                cell.appendChild(tokensContainer);
+
+                board.appendChild(cell);
+            }
+        }
+    }
+
+    function startGame() {
+        const n1 = document.getElementById('p1Name').value.trim() || 'Jugador 1';
+        const n2 = document.getElementById('p2Name').value.trim() || 'Jugador 2';
+        const n3 = document.getElementById('p3Name').value.trim() || 'Jugador 3';
+        
+        players = [
+            { id: 1, name: n1, pos: 1, colorClass: 'p1', colorName: '#3b82f6' },
+            { id: 2, name: n2, pos: 1, colorClass: 'p2', colorName: '#f59e0b' },
+            { id: 3, name: n3, pos: 1, colorClass: 'p3', colorName: '#ec4899' }
+        ];
+
+        document.getElementById('setupDiv').classList.add('hidden');
+        document.getElementById('gameDiv').classList.remove('hidden');
+        
+        renderBoard();
+        shuffleQuestions();
+        updateBoardTokens();
+        updateStatus();
+    }
+
+    function shuffleQuestions() {
+        for (let i = availableQuestions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [availableQuestions[i], availableQuestions[j]] = [availableQuestions[j], availableQuestions[i]];
+        }
+    }
+
+    function updateBoardTokens() {
+        document.querySelectorAll('.token').forEach(t => t.remove());
+        players.forEach(p => {
+            const container = document.getElementById('tokens-' + p.pos);
+            if(container) {
+                const token = document.createElement('div');
+                token.className = `token ${p.colorClass}`;
+                token.style.display = 'block';
+                container.appendChild(token);
+            }
+        });
+    }
+
+    function updateStatus() {
+        const cp = players[currentPlayer];
+        document.getElementById('turnDisplay').innerText = `Turno actual: ${cp.name}`;
+        document.getElementById('turnDisplay').style.color = cp.colorName;
+        
+        players.forEach((p, idx) => {
+            document.getElementById(`p${idx+1}Status`).innerText = `${p.name}: Casilla ${p.pos}`;
+        });
+    }
+
+    function rollDice() {
+        document.getElementById('btnRoll').disabled = true;
+        const dice = Math.floor(Math.random() * 6) + 1;
+        document.getElementById('diceResult').innerText = `🎲 ${dice}`;
+        
+        const p = players[currentPlayer];
+        let oldPos = p.pos;
+        p.pos += dice;
+        
+        if (p.pos >= 50) {
+            p.pos = 50;
+            updateBoardTokens();
+            updateStatus();
+            document.getElementById('victoryMessage').innerHTML = `<strong>${p.name}</strong> ha llegado a la meta con una tirada de ${dice}.`;
+            document.getElementById('victoryModal').style.display = 'flex';
+            return;
+        }
+
+        updateBoardTokens();
+        updateStatus();
+        document.getElementById('activityMessage').innerText = `${p.name} avanza ${dice} casillas hasta la ${p.pos}.`;
+
+        setTimeout(() => {
+            checkCellAction(p);
+        }, 1000);
+    }
+
+    function checkCellAction(player) {
+        if (ladders[player.pos]) {
+            triggerEvent(player, 'ladder', ladders[player.pos]);
+        } else if (snakes[player.pos]) {
+            triggerEvent(player, 'snake', snakes[player.pos]);
+        } else {
+            nextTurn();
+        }
+    }
+
+    function triggerEvent(player, type, destination) {
+        if(availableQuestions.length === 0) {
+            availableQuestions = [...questionBank];
+            shuffleQuestions();
+        }
+        
+        const q = availableQuestions.pop();
+        pendingAction = { player: player, type: type, destination: destination, q: q };
+        
+        document.getElementById('modalTitle').innerText = type === 'ladder' ? '🪜 ¡Escalera! Demuestra lo que sabes para subir.' : '🐍 ¡Serpiente! Defiéndete para evitar caer.';
+        document.getElementById('modalTitle').style.color = type === 'ladder' ? 'var(--green)' : 'var(--red)';
+        
+        document.getElementById('modalQuestion').innerText = q.q;
+        
+        const grid = document.getElementById('optionsGrid');
+        grid.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(idx, btn);
+            grid.appendChild(btn);
+        });
+
+        document.getElementById('explanationBox').style.display = 'none';
+        document.getElementById('btnContinue').classList.add('hidden');
+        document.getElementById('questionModal').style.display = 'flex';
+    }
+
+    function handleAnswer(selectedIndex, btnElement) {
+        // Deshabilitar todas las opciones
+        document.querySelectorAll('.option-btn').forEach(b => b.style.pointerEvents = 'none');
+        
+        const q = pendingAction.q;
+        const isCorrect = (selectedIndex === q.correct);
+        const explBox = document.getElementById('explanationBox');
+        
+        explBox.style.display = 'block';
+        explBox.className = 'explanation-box'; // Reset classes
+        explBox.innerHTML = `<strong>Explicación:</strong><br>${q.exp}`;
+
+        if(isCorrect) {
+            btnElement.style.backgroundColor = '#dcfce7';
+            btnElement.style.borderColor = 'var(--green)';
+            explBox.classList.add('correct-bg');
+            
+            if(pendingAction.type === 'ladder') {
+                document.getElementById('modalTitle').innerText = "¡Correcto! Subes por la escalera.";
+                pendingAction.player.pos = pendingAction.destination;
+            } else {
+                document.getElementById('modalTitle').innerText = "¡Correcto! Evitas caer por la serpiente.";
+            }
+        } else {
+            btnElement.style.backgroundColor = '#fee2e2';
+            btnElement.style.borderColor = 'var(--red)';
+            document.querySelectorAll('.option-btn')[q.correct].style.backgroundColor = '#dcfce7';
+            explBox.classList.add('incorrect-bg');
+            
+            if(pendingAction.type === 'ladder') {
+                document.getElementById('modalTitle').innerText = "Incorrecto. Pierdes la oportunidad de subir.";
+            } else {
+                document.getElementById('modalTitle').innerText = "Incorrecto. Caes por la serpiente.";
+                pendingAction.player.pos = pendingAction.destination;
+            }
+        }
+
+        updateBoardTokens();
+        updateStatus();
+        document.getElementById('btnContinue').classList.remove('hidden');
+    }
+
+    function continueTurn() {
+        document.getElementById('questionModal').style.display = 'none';
+        pendingAction = null;
+        nextTurn();
+    }
+
+    function nextTurn() {
+        currentPlayer = (currentPlayer + 1) % 3;
+        document.getElementById('diceResult').innerText = "🎲 --";
+        document.getElementById('activityMessage').innerText = `Es el turno de ${players[currentPlayer].name}.`;
+        document.getElementById('btnRoll').disabled = false;
+        updateStatus();
+    }
+
+    function resetGame() {
+        document.getElementById('victoryModal').style.display = 'none';
+        document.getElementById('setupDiv').classList.remove('hidden');
+        document.getElementById('gameDiv').classList.add('hidden');
+        currentPlayer = 0;
+        availableQuestions = [...questionBank];
+        document.getElementById('btnRoll').disabled = false;
+        document.getElementById('activityMessage').innerText = "";
+    }
+</script>
+
+</body>
+</html>
